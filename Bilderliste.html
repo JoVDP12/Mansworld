@@ -35,6 +35,9 @@
             line-height: 1.2;
             cursor: pointer;
         }
+        button {
+            border-radius: 8px;
+        }
         .container {
             display: flex;
         }
@@ -205,6 +208,10 @@ input[type=range][orient=vertical] {
     align-items: center;
 }
 
+.nav-controls {
+    overflow-x: auto;
+}
+
     .nav-title {
         display: inline-flex;
         align-items: center;
@@ -226,36 +233,147 @@ input[type=range][orient=vertical] {
     }
 
     #jumpToTanz {
-        width: max-content;
+        width: 100%;
         min-width: 0;
-        max-width: 100%;
-        justify-content: flex-start;
         text-align: left;
     }
 
     .nav-group {
         display: flex;
-        gap: 10px;
+        gap: 8px;
         align-items: center;
+        justify-content: center;
     }
 
-    .nav-side {
+    .image-controls {
+        min-width: 0;
+        flex-wrap: nowrap;
+    }
+
+    .admin-controls {
         display: flex;
+        flex: 0 0 auto;
+        flex-wrap: nowrap;
         align-items: center;
-        gap: 10px;
+        gap: 4px;
+    }
+
+    .admin-controls[hidden] {
+        display: none;
+    }
+
+    .admin-controls .distance-button {
+        margin: 0;
+        padding: 6px 8px;
+        font-size: 0.8em;
+        white-space: nowrap;
+    }
+
+    .nav-row.admin-controls-active .admin-controls > .distance-button {
+        display: inline-flex;
+        align-items: center;
+        box-sizing: border-box;
+        height: 35px;
+    }
+
+    .nav-row.admin-controls-active {
+        grid-template-columns: minmax(180px, 1fr) 500px minmax(180px, 1fr) 241px;
+        gap: 6px;
+    }
+
+    .nav-row.admin-controls-active #jumpToTanz {
+        box-sizing: border-box;
+        width: 100%;
+    }
+
+    .nav-row.admin-controls-active > button.nav-title {
+        box-sizing: border-box;
+        width: 100%;
         min-width: 0;
     }
 
-    .nav-left {
-        justify-content: flex-end;
+    .nav-row.admin-controls-active .image-controls {
+        flex: 0 0 500px;
+        width: 500px;
     }
 
-    .nav-left .nav-group {
-        flex-direction: row-reverse;
+    .nav-row.admin-controls-active .admin-controls {
+        flex: 0 0 241px;
+        width: 241px;
+        justify-content: space-between;
     }
 
-    .nav-right {
-        justify-content: flex-start;
+    @media (min-width: 769px) and (max-width: 1134px) {
+        .nav-row.admin-controls-active {
+            width: max-content;
+            grid-template-columns:
+                calc((100vw - 536px) / 2)
+                500px
+                max(220px, calc((100vw - 536px) / 2))
+                241px;
+        }
+    }
+
+    body.projector-mode {
+        background: #111827;
+        color: #f8fafc;
+    }
+
+    body.projector-mode .nav-row {
+        display: flex;
+        justify-content: center;
+        gap: 8px;
+    }
+
+    body.projector-mode #jumpToTanz,
+    body.projector-mode .nav-row > .nav-title,
+    body.projector-mode #adminControls {
+        display: none;
+    }
+
+    body.projector-mode .canvas-wrapper > .canvas-column:last-child {
+        display: none;
+    }
+
+    body.projector-mode .image-controls {
+        width: auto;
+        justify-content: center;
+        overflow: visible;
+    }
+
+    body.projector-mode .image-controls > .btn {
+        padding: 8px 14px;
+        font-size: 0.95em;
+        white-space: nowrap;
+    }
+
+    body.projector-mode .canvas-wrapper {
+        flex-direction: row;
+        justify-content: center;
+        align-items: center;
+        gap: 12px;
+        padding: 0 8px;
+        overflow: hidden;
+    }
+
+    body.projector-mode .canvas-info {
+        min-height: 48px;
+        margin-bottom: 6px;
+    }
+
+    body.projector-mode .canvas-info h2 {
+        color: #f8fafc;
+        font-size: clamp(1.2rem, 2vw, 2rem);
+    }
+
+    body.projector-mode canvas {
+        background: #fff;
+    }
+
+    @media (min-width: 769px) {
+        body.projector-mode {
+            overflow: hidden;
+        }
     }
 
 /* Past navigatie, canvassen en schuifregelaars aan voor smalle schermen. */
@@ -266,24 +384,19 @@ input[type=range][orient=vertical] {
     }
     
     .nav-row {
-        grid-template-columns: minmax(0, 0.75fr) minmax(0, 1fr);
-        gap: 5px;
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+        gap: 6px;
         grid-template-areas:
             "dance title"
-            "previous next";
-    }
-
-    .nav-left {
-        display: contents;
+            "controls controls";
     }
 
     #jumpToTanz {
         grid-area: dance;
-        justify-self: start;
-        padding: 8px;
+        width: 100%;
     }
 
-    .nav-row > .nav-title {
+    .nav-row > button.nav-title {
         grid-area: title;
         min-width: 0;
         width: 100%;
@@ -292,24 +405,53 @@ input[type=range][orient=vertical] {
         white-space: normal;
     }
 
-    .nav-left .nav-group {
-        grid-area: previous;
-        justify-content: flex-end;
+    .image-controls {
+        grid-area: controls;
+        width: 100%;
+        justify-content: flex-start;
+        overflow-x: auto;
     }
 
-    .nav-right {
-        grid-area: next;
+    .nav-row.admin-controls-active {
+        display: flex;
+        gap: 6px;
+        overflow-x: auto;
+        align-items: center;
     }
 
-    .nav-left .nav-group,
-    .nav-group {
-        gap: 5px;
-        flex-wrap: wrap;
+    .nav-row.admin-controls-active #jumpToTanz {
+        flex: 0 0 calc((100% - 6px) / 2);
+        width: calc((100% - 6px) / 2);
+    }
+
+    .nav-row.admin-controls-active .image-controls {
+        flex: 0 0 100%;
+        width: 100%;
+    }
+
+    .nav-row.admin-controls-active .image-controls > .btn {
+        flex: 0 0 auto;
+        white-space: nowrap;
+    }
+
+    .nav-row.admin-controls-active > button.nav-title {
+        flex: 0 0 calc((100% - 6px) / 2);
+        width: calc((100% - 6px) / 2);
+        box-sizing: border-box;
+    }
+
+    .nav-row.admin-controls-active .admin-controls > .distance-button {
+        height: 31px;
+    }
+
+    .nav-row.admin-controls-active .admin-controls {
+        flex: 0 0 241px;
+        width: 241px;
     }
 
     .nav-group .btn {
-        padding: 6px 8px;
-        font-size: 0.75em;
+        padding: 8px 10px;
+        font-size: 0.8em;
     }
 
     /* Maak de knoppen een stuk kleiner */
@@ -352,6 +494,23 @@ input[type=range][orient=vertical] {
         width: 80px;  /* Veel kortere slider */
         height: 10px; /* Dunnere slider */
     }
+
+    body.projector-mode .nav-row {
+        justify-content: flex-start;
+        overflow-x: auto;
+    }
+
+    body.projector-mode .image-controls {
+        flex: 0 0 auto;
+        width: max-content;
+    }
+
+    body.projector-mode .canvas-wrapper {
+        flex-direction: column;
+        align-items: center;
+        max-height: calc(100vh - 54px);
+        overflow-y: auto;
+    }
 }
 
 
@@ -366,23 +525,21 @@ input[type=range][orient=vertical] {
 <!-- Bovenbalk met beeldnavigatie, animatiebediening en admin-toegang. -->
 <div class="nav-controls">
     <div class="nav-row">
-        <div class="nav-side nav-left">
-            <select id="jumpToTanz" class="btn nav-title" aria-label="Spring naar dans">
-                <option value="">Kies een dans...</option>
-            </select>
-            <div class="nav-group">
-                <button onclick="prev()" class="btn">&larr; Beeld</button>
-                <button onclick="animatePrev(false)" class="btn">&laquo; Move</button>
-                <button onclick="animatePrev(true)" class="btn">&laquo;&laquo; Play to Start</button>
-            </div>
+        <select id="jumpToTanz" class="btn nav-title" aria-label="Spring naar dans">
+            <option value="">Kies een dans...</option>
+        </select>
+
+        <div class="nav-group image-controls" role="group" aria-label="Beeldbediening">
+            <button onclick="prev()" class="btn" aria-label="Vorig beeld">&larr; Vorige beeld</button>
+            <button onclick="animateNext()" class="btn" aria-label="Move naar volgend beeld" title="Animeer de overgang naar het volgende beeld">Move &raquo;</button>
+            <button onclick="next()" class="btn" aria-label="Volgend beeld">Volgend beeld &rarr;</button>
+            <button id="projectorModeButton" type="button" class="btn" onclick="toggleProjectorMode()" aria-pressed="false" title="Schakel de projectormodus in">Projectormodus</button>
         </div>
 
         <button class="nav-title" type="button" onclick="unlockAdmin()">Is It A Man's World?</button>
 
-        <div class="nav-group nav-side nav-right">
-            <button onclick="next()" class="btn">Beeld &rarr;</button>
-            <button onclick="animateNext(false)" class="btn">Move &raquo;</button>
-            <button onclick="animateNext(true)" class="btn">Play to End &raquo;&raquo;</button>
+        <div id="adminControls" class="admin-controls" role="group" aria-label="Beheer" hidden>
+            <button id="distanceButton" type="button" class="distance-button" onclick="openDistanceModal()" hidden>Afstanden</button>
         </div>
     </div>
 </div>
@@ -393,7 +550,6 @@ input[type=range][orient=vertical] {
         <div class="canvas-info">
             <div>
                 <h2 id="bildinfo">1. Drittel - Wiener Walzer 1 - Anfang</h2>
-                <button id="distanceButton" type="button" class="distance-button" onclick="openDistanceModal()" hidden>Afstanden</button>
             </div>
         </div>
         <canvas id="halle" height="545" width="545"></canvas>
