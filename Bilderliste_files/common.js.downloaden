@@ -59,14 +59,44 @@ function resizeCanvases() {
 
     // Check of we op een smal (mobiel) scherm zitten
     let isMobile = window.innerWidth < 768;
-    
-    // Gebruik op mobiel 95% van de breedte en sta tot 85% van de schermhoogte toe
-    let targetWidth = isMobile ? window.innerWidth * 0.95 : (window.innerWidth / 2) * 0.95;
-    let targetHeight = isMobile ? window.innerHeight * 0.85 : window.innerHeight * 0.9;
+    let isProjectorMode = document.body.classList.contains("projector-mode");
+    let targetWidth;
+    let targetHeight;
+
+    if (isMobile) {
+        targetWidth = window.innerWidth * 0.95;
+        targetHeight = window.innerHeight * (isProjectorMode ? 0.75 : 0.85);
+    } else if (isProjectorMode) {
+        const wrapper = document.querySelector(".canvas-wrapper");
+        const sliderContainer = document.querySelector(".slider-container");
+        const navControls = document.querySelector(".nav-controls");
+        const canvasInfo = wrapper.querySelector(".canvas-column .canvas-info");
+        const wrapperStyle = window.getComputedStyle(wrapper);
+        const bodyStyle = window.getComputedStyle(document.body);
+        const sliderWidth = sliderContainer.getBoundingClientRect().width
+            || parseFloat(window.getComputedStyle(sliderContainer).width)
+            || 0;
+        const wrapperPadding = parseFloat(wrapperStyle.paddingLeft) + parseFloat(wrapperStyle.paddingRight);
+        const wrapperGap = parseFloat(wrapperStyle.columnGap) || parseFloat(wrapperStyle.gap) || 0;
+        const bodyMargins = parseFloat(bodyStyle.marginLeft) + parseFloat(bodyStyle.marginRight);
+        const canvasInfoStyle = window.getComputedStyle(canvasInfo);
+        const infoHeight = canvasInfo.getBoundingClientRect().height + parseFloat(canvasInfoStyle.marginBottom);
+        const availableHeight = window.innerHeight
+            - navControls.getBoundingClientRect().bottom
+            - infoHeight
+            - parseFloat(bodyStyle.marginBottom)
+            - 8;
+
+        targetWidth = window.innerWidth - bodyMargins - wrapperPadding - sliderWidth - wrapperGap;
+        targetHeight = availableHeight;
+    } else {
+        targetWidth = (window.innerWidth / 2) * 0.95;
+        targetHeight = window.innerHeight * 0.9;
+    }
 
     // Bepaal de veiligheidsmarges: op mobiel maken we deze bijna nul zodat het canvas maximaal groeit
-    let marginWidth = isMobile ? 1.02 : 1.1;
-    let marginHeight = isMobile ? 1.05 : 1.3;
+    let marginWidth = isMobile || isProjectorMode ? 1.02 : 1.1;
+    let marginHeight = isMobile || isProjectorMode ? 1.05 : 1.3;
 
     // Blijf het canvas vergroten (offset++) zolang het binnen de schermmarges past
     while (bw * marginWidth < targetWidth && bh * marginHeight < targetHeight) {

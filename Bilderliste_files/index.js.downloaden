@@ -24,6 +24,56 @@ logoImage.onload = function () {
 };
 logoImage.src = new URL("../Logo.png", document.currentScript.src).href;
 
+function updateProjectorModeButton() {
+    const button = document.getElementById("projectorModeButton");
+    if (!button) {
+        return;
+    }
+
+    const isActive = document.body.classList.contains("projector-mode");
+    button.textContent = isActive ? "Verlaat projectormodus" : "Projectormodus";
+    button.setAttribute("aria-pressed", String(isActive));
+    button.title = isActive
+        ? "Schakel de projectormodus uit"
+        : "Schakel de projectormodus in";
+}
+
+async function toggleProjectorMode() {
+    const enable = !document.body.classList.contains("projector-mode");
+    document.body.classList.toggle("projector-mode", enable);
+    updateProjectorModeButton();
+    resizeCanvases();
+
+    if (enable) {
+        if (!document.documentElement.requestFullscreen) {
+            window.alert("Volledig scherm wordt niet ondersteund; de projectormodus blijft actief.");
+            return;
+        }
+
+        try {
+            await document.documentElement.requestFullscreen();
+        } catch (error) {
+            window.alert("Volledig scherm kon niet worden geopend: " + error.message + ". Projectormodus blijft actief.");
+        }
+        return;
+    }
+
+    if (document.fullscreenElement && document.exitFullscreen) {
+        try {
+            await document.exitFullscreen();
+        } catch (error) {
+            window.alert("Volledig scherm kon niet worden afgesloten: " + error.message);
+        }
+    }
+}
+
+document.addEventListener("fullscreenchange", function () {
+    if (!document.fullscreenElement && document.body.classList.contains("projector-mode")) {
+        document.body.classList.remove("projector-mode");
+        updateProjectorModeButton();
+        resizeCanvases();
+    }
+});
 
 // Invoerpunten voor canvasbediening; momenteel zijn klikken en bewegen leeg.
 function onclick(x, y) {
@@ -326,8 +376,9 @@ function ensureExtraInfoControls() {
         return;
     }
 
-    const info = document.getElementById("bildinfo");
-    if (!info) {
+    const controls = document.getElementById("adminControls");
+    const distanceButton = document.getElementById("distanceButton");
+    if (!controls || !distanceButton) {
         return;
     }
 
@@ -337,7 +388,7 @@ function ensureExtraInfoControls() {
     button.className = "distance-button";
     button.innerText = "Extra info";
     button.addEventListener("click", openExtraInfoDialog);
-    info.insertAdjacentElement("afterend", button);
+    controls.insertBefore(button, distanceButton);
 
     const coordinatesButton = document.createElement("button");
     coordinatesButton.id = "coordinatesButton";
@@ -346,7 +397,7 @@ function ensureExtraInfoControls() {
     coordinatesButton.innerText = "Coördinaten";
     coordinatesButton.style.marginLeft = "4px";
     coordinatesButton.addEventListener("click", openCoordinatesDialog);
-    button.insertAdjacentElement("afterend", coordinatesButton);
+    controls.insertBefore(coordinatesButton, distanceButton);
 
     const coordinatesDialog = document.createElement("dialog");
     coordinatesDialog.id = "coordinatesDialog";
@@ -698,6 +749,15 @@ function refresh() {
     const distanceButton = document.getElementById("distanceButton");
     if (distanceButton) {
         distanceButton.hidden = !adminUnlocked || showLogoPage || current >= BILDER.length;
+    }
+    const adminControls = document.getElementById("adminControls");
+    const showAdminControls = adminUnlocked && !showLogoPage && current < BILDER.length;
+    if (adminControls) {
+        adminControls.hidden = !showAdminControls;
+    }
+    const navRow = document.querySelector(".nav-row");
+    if (navRow) {
+        navRow.classList.toggle("admin-controls-active", showAdminControls);
     }
 
     const totalsPage = document.getElementById("totalsPage");
@@ -1250,16 +1310,13 @@ function getPoint(positions, number) {
     }
 }
 
-// Beweegt beide canvassen naar het volgende beeld; playmode herhaalt de beweging.
-function animateNext(playmode) {
+// Beweegt beide canvassen één beeld vooruit.
+function animateNext() {
     if (inAnimation) {
         return;
     }
     if (showLogoPage) {
         next();
-        if (playmode) {
-            setTimeout(() => animateNext(true), 200);
-        }
         return;
     }
     if (current >= BILDER.length) {
@@ -1323,7 +1380,7 @@ function animateNext(playmode) {
     }
 
     inAnimation = true;
-    animationStepBoth(startO1, targetO1, startO2, targetO2, 0, steps, playmode);
+    animationStepBoth(startO1, targetO1, startO2, targetO2, 0, steps);
 }
 
 // Berekent tussenliggende coördinaten zodat een verplaatsing vloeiend verloopt.
@@ -1353,15 +1410,12 @@ function calculateInterpolated(startO, targetO, w, steps) {
 }
 
 // Tekent iedere animatiestap tegelijk op het huidige en volgende canvas.
-function animationStepBoth(startO1, targetO1, startO2, targetO2, w, steps, playmode) {
+function animationStepBoth(startO1, targetO1, startO2, targetO2, w, steps) {
     if (!inAnimation) return;
     
     if (w >= steps) {
         inAnimation = false;
         next();
-        if (playmode) {
-            setTimeout(() => animateNext(true), 200);
-        }
         return;
     }
 
@@ -1398,121 +1452,6 @@ function animationStepBoth(startO1, targetO1, startO2, targetO2, w, steps, playm
         }
     }
 
-    setTimeout(() => animationStepBoth(startO1, targetO1, startO2, targetO2, w + 1, steps, playmode), 16);
+    setTimeout(() => animationStepBoth(startO1, targetO1, startO2, targetO2, w + 1, steps), 16);
 }
 
-// Beweegt beide canvassen terug naar het vorige beeld.
-function animatePrev(playmode) {
-    if (inAnimation || showLogoPage) {
-        return;
-    }
-    if (current === BILDER.length) {
-        prev();
-        return;
-    }
-    if (current === 0) {
-        prev();
-        return;
-    }
-    let steps = 100;
-    
-    // Animatiedoelen voor het LINKER canvas (huidig -> vorig)
-    let start1 = BILDER[current].points;
-    let target1 = BILDER[current - 1].points;
-
-    // Animatiedoelen voor het RECHTER canvas (volgend -> huidig)
-    let start2 = null;
-    let target2 = null;
-    if (current + 1 < BILDER.length) {
-        start2 = BILDER[current + 1].points;
-        target2 = BILDER[current].points;
-    }
-
-    let startO1 = [];
-    let targetO1 = [];
-    let maxdistsq = 0;
-
-    for (let i = 0; i < numPositions; i++) {
-        startO1[i] = getPoint(start1, i + 1);
-        targetO1[i] = getPoint(target1, i + 1);
-        
-        let distsq = (targetO1[i].x - startO1[i].x) * (targetO1[i].x - startO1[i].x) + (targetO1[i].y - startO1[i].y) * (targetO1[i].y - startO1[i].y);
-        if (targetO1[i].dx !== undefined || targetO1[i].dy !== undefined || startO1[i].dx !== undefined || startO1[i].dy !== undefined) {
-            if (targetO1[i].dx === undefined || targetO1[i].dy === undefined) {
-                targetO1[i].dx = targetO1[i].x;
-                targetO1[i].dy = targetO1[i].y;
-            }
-            if (startO1[i].dx === undefined || startO1[i].dy === undefined) {
-                startO1[i].dx = startO1[i].x;
-                startO1[i].dy = startO1[i].y;
-            }
-            let distsqD = (targetO1[i].dx - startO1[i].dx) * (targetO1[i].dx - startO1[i].dx) + (targetO1[i].dy - startO1[i].dy) * (targetO1[i].dy - startO1[i].dy);
-            if (maxdistsq < distsqD) {
-                maxdistsq = distsqD;
-            }
-        }
-        if (maxdistsq < distsq) {
-            maxdistsq = distsq;
-        }
-    }
-    steps = (Math.sqrt(maxdistsq) + 2) * (30 / speed);
-
-    let startO2 = [];
-    let targetO2 = [];
-    if (start2 && target2) {
-        for (let i = 0; i < numPositions; i++) {
-            startO2[i] = getPoint(start2, i + 1);
-            targetO2[i] = getPoint(target2, i + 1);
-        }
-    }
-
-    inAnimation = true;
-    animationStepBothPrev(startO1, targetO1, startO2, targetO2, 0, steps, playmode);
-}
-
-// Speciale loop functie voor het achteruit animeren
-// Tekent iedere teruggaande animatiestap op beide canvassen.
-function animationStepBothPrev(startO1, targetO1, startO2, targetO2, w, steps, playmode) {
-    if (!inAnimation) return;
-    if (w >= steps) {
-        inAnimation = false;
-        prev(); // Let op: hier roepen we prev() aan in plaats van next()
-        if (playmode) {
-            setTimeout(() => animatePrev(true), 200);
-        }
-        return;
-    }
-
-    let pts1 = calculateInterpolated(startO1, targetO1, w, steps);
-    drawBoard(canvas1, pts1);
-
-    if (startO2.length > 0 && targetO2.length > 0) {
-        let pts2 = calculateInterpolated(startO2, targetO2, w, steps);
-        drawBoard(canvas2, pts2);
-    } else {
-        drawBoard(canvas2, null);
-    }
-
-    if (spur) {
-        const ctx1 = canvas1.getContext("2d");
-        ctx1.beginPath();
-        for (let i = 0; i < numPositions; i++) {
-            ctx1.moveTo(0.5 + coordToGrid(startO1[i].x), 0.5 + coordToGrid(startO1[i].y));
-            ctx1.lineTo(0.5 + coordToGrid(targetO1[i].x), 0.5 + coordToGrid(targetO1[i].y));
-        }
-        ctx1.strokeStyle = COLOR;
-        ctx1.stroke();
-        if (startO2.length > 0 && targetO2.length > 0) {
-            const ctx2 = canvas2.getContext("2d");
-            ctx2.beginPath();
-            for (let i = 0; i < numPositions; i++) {
-                ctx2.moveTo(0.5 + coordToGrid(startO2[i].x), 0.5 + coordToGrid(startO2[i].y));
-                ctx2.lineTo(0.5 + coordToGrid(targetO2[i].x), 0.5 + coordToGrid(targetO2[i].y));
-            }
-            ctx2.strokeStyle = COLOR;
-            ctx2.stroke();
-        }
-    }
-
-    setTimeout(() => animationStepBothPrev(startO1, targetO1, startO2, targetO2, w + 1, steps, playmode), 16);
-}
